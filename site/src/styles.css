@@ -17,7 +17,16 @@
   --sans: 'Mona Sans Variable', system-ui, sans-serif;
   --gutter: clamp(1.25rem, 3.4vw, 3.5rem);
   --bar: 4rem;
+  --bleed: 0px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Some phones float their browser bar over the page, and show the page below
+   the viewport through it. */
+@media (pointer: coarse) {
+  :root {
+    --bleed: 7rem;
+  }
 }
 
 /* -------------------------------------------------------------------- base */
@@ -28,6 +37,11 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+/* At the end of the page the area under the browser bar matches too. */
+html:has(.is-on-accent) {
+  background: var(--accent);
 }
 
 html {
@@ -673,11 +687,16 @@ html:not(.full) .name__layer:nth-child(n + 3) { display: none; }
   pointer-events: none;
 }
 
+/* As tall as the screen gets when a phone hides its browser bar, and a little
+   more. Anything shorter leaves a gap at the bottom. The margin takes the extra
+   out of the layout again. What must stay in sight is placed in svh, the
+   screen with the bar. */
 .full .fall__stage {
   position: sticky;
   top: 0;
-  height: 100vh;
-  height: 100svh;
+  height: calc(100vh + var(--bleed));
+  height: calc(100lvh + var(--bleed));
+  margin-bottom: calc(-1 * var(--bleed));
   padding: 0;
   overflow: clip;
 }
@@ -699,8 +718,8 @@ html:not(.full) .name__layer:nth-child(n + 3) { display: none; }
 /* The words are fitted to this box. */
 .full .fall__space {
   position: absolute;
-  top: 24%;
-  bottom: 40%;
+  top: 24svh;
+  height: 36svh;
   inset-inline: var(--gutter);
 }
 
@@ -737,11 +756,17 @@ html:not(.full) .name__layer:nth-child(n + 3) { display: none; }
   transition-delay: calc(var(--n) * 35ms);
 }
 
+/* The projects wait under the stack for the last word to open on them. Until
+   it does they are not painted at all. */
+.is-covered .is-ribbon .projects__stage {
+  opacity: 0;
+}
+
 /* Shows the depth, and takes you to a level. */
 .gauge {
   --step: 5.75rem;
   position: absolute;
-  bottom: clamp(1rem, 4.5vh, 2.5rem);
+  bottom: calc(100% - 100svh + clamp(1rem, 4.5vh, 2.5rem));
   left: calc(var(--gutter) - 0.25rem);
   display: flex;
   padding: 0.25rem;
@@ -1140,13 +1165,15 @@ html:not(.full) .name__layer:nth-child(n + 3) { display: none; }
 
 .full .landing {
   height: 200vh;
+  overflow: clip;
 }
 
 .full .landing__stage {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100svh;
+  height: 100lvh; /* see .fall__stage */
+  margin-bottom: calc(100svh - 100lvh); /* so the page still ends at its foot */
   overflow: clip;
 }
 
@@ -1158,7 +1185,8 @@ html:not(.full) .name__layer:nth-child(n + 3) { display: none; }
 }
 
 .full .mark--contact {
-  top: calc(100% - 100svh);
+  top: calc(100% - 100vh);
+  top: calc(100% - 100lvh);
 }
 
 .landing__plate {
@@ -1186,6 +1214,7 @@ html:not(.full) .landing__plate {
 .full .contact {
   height: 100%;
   min-height: 0;
+  padding-bottom: calc(100lvh - 100svh + 1.25rem);
 }
 
 .contact ::selection {
@@ -1281,7 +1310,8 @@ html:not(.full) .landing__plate {
   }
 
   .full .fall__space {
-    top: 27%;
+    top: 27svh;
+    height: 33svh;
   }
 
   .is-ribbon .project__highlights {
@@ -1333,8 +1363,8 @@ html:not(.full) .landing__plate {
   }
 
   .full .fall__space {
-    top: 22%;
-    bottom: 52%;
+    top: 22svh;
+    height: 26svh;
   }
 
   .full .level {

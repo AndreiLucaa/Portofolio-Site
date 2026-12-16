@@ -5,9 +5,11 @@ import { clamp } from './math';
 const parts = (section: HTMLElement) => {
   const stage = section.firstElementChild as HTMLElement;
   const lead = section.querySelector<HTMLElement>(':scope > .mark')?.offsetTop ?? 0;
+  /* A stage may reach past the screen, with a negative margin to match. */
+  const height = stage.offsetHeight + parseFloat(getComputedStyle(stage).marginBottom);
   return {
     top: section.getBoundingClientRect().top + lead,
-    travel: section.offsetHeight - stage.offsetHeight - lead,
+    travel: section.offsetHeight - height - lead,
   };
 };
 

@@ -47,6 +47,7 @@ const LEVEL_SCROLL = 120; // vh for each level
 const REST = 0.3; // share of it in which the level stays still
 const DRIFT = 0.012; // how far it sinks while still
 const REVEAL = [0.26, 0.74]; // part of the fall in which the next word comes up
+const OPENS = 0.14; // part of the last fall after which the projects show
 
 /* The last fall ends in the projects, which wait under it for this long. */
 export const LANDING = LEVEL_SCROLL * (1 - REST); // vh
@@ -115,7 +116,17 @@ export function Stack() {
       return colour;
     };
 
-    const clearTones = () => toned.forEach((pane) => pane.removeAttribute('data-tone'));
+    /* Phones tint their own bars with the colour behind the page. */
+    const tint = (colour: string) => {
+      const { style } = document.documentElement;
+      if (tinted !== colour) style.backgroundColor = tinted = colour;
+    };
+    let tinted = '';
+
+    const clearTones = () => {
+      toned.forEach((pane) => pane.removeAttribute('data-tone'));
+      tint('');
+    };
 
     const { wake, stop } = frameLoop((dt) => {
       if (!words.length) return false;
@@ -138,7 +149,9 @@ export function Stack() {
       const at = clamp(depth.value, 0, LEVELS.length);
       const through = at > LEVELS.length - 0.002;
       stage.style.visibility = through ? 'hidden' : 'visible';
-      document.documentElement.classList.toggle('is-falling', near && !through);
+      const page = document.documentElement.classList;
+      page.toggle('is-falling', near && !through);
+      page.toggle('is-covered', near && at < LAST + OPENS);
       if (!near || through) {
         clearTones();
         return near && moving;
@@ -165,7 +178,7 @@ export function Stack() {
         /* The last word is cut out, and the projects show through it. */
         if (level === LAST && ribbon) {
           ctx.globalCompositeOperation = 'destination-out';
-          ctx.globalAlpha = clamp((t - 0.14) / 0.2);
+          ctx.globalAlpha = clamp((t - OPENS) / 0.2);
           drawWord(ctx, words[LAST]);
           ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = 'source-over';
@@ -210,6 +223,8 @@ export function Stack() {
         const tone = (Object.keys(votes) as Colour[]).reduce((a, b) => (votes[b] > votes[a] ? b : a));
         if (pane.dataset.tone !== tone) pane.dataset.tone = tone;
       }
+      /* Not once the projects show: that colour is their background. */
+      tint(at < LAST + OPENS ? palette[toned[0].dataset.tone as Colour] : '');
       return moving;
     });
 
@@ -227,7 +242,7 @@ export function Stack() {
       stop();
       observer.disconnect();
       clearTones();
-      document.documentElement.classList.remove('is-falling');
+      document.documentElement.classList.remove('is-falling', 'is-covered');
       stage.removeAttribute('style');
       heading.removeAttribute('style');
       for (const { style } of copies) style.transform = style.opacity = style.visibility = '';
